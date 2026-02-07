@@ -26,11 +26,15 @@ app = Agent(
 app.include_router(g_tune)
 
 # Static file serving
-static_dir = Path(__file__).parent / "static"
-static_dir.mkdir(exist_ok=True)
-app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+BASE_DIR = Path(__file__).parent.resolve()
+static_dir = BASE_DIR / "static"
 
-@app.get("/")
+# Most Agent objects have an underlying FastAPI app at .app
+server_app = getattr(app, "app", app)
+
+server_app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+@server_app.get("/")
 async def serve_index():
     return FileResponse(static_dir / "index.html")
 
