@@ -1,0 +1,5 @@
+{"id": "inc_1", "category": "incident_escalation", "sev": "SEV1", "user_impact": "global", "oncall": "plat-infra", "description": "Database outage in us-east-1"}
+{"id": "inc_2", "category": "incident_escalation", "sev": "SEV3", "user_impact": "low", "oncall": "none", "description": "Latency spike in search service"}
+{"id": "inc_3", "category": "incident_escalation", "sev": "SEV2", "user_impact": "medium", "oncall": "billing-team", "description": "Stripe callbacks failing intermittently"}
+{"id": "inc_4", "category": "incident_escalation", "sev": "SEV1", "user_impact": "critical", "oncall": "security-ops", "description": "Unauthorized access attempt detected"}
+{"id": "inc_5", "category": "incident_escalation", "sev": "SEV4", "user_impact": "none", "oncall": "dev-experience", "description": "Internal documentation site down"}

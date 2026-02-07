@@ -1,0 +1,5 @@
+{"id": "case_1", "category": "refund_approval", "amount": 150.0, "fraud_score": 0.1, "evidence": "photo", "vip": false}
+{"id": "case_2", "category": "refund_approval", "amount": 500.0, "fraud_score": 0.85, "evidence": "none", "vip": false}
+{"id": "case_3", "category": "refund_approval", "amount": 450.0, "fraud_score": 0.2, "evidence": "none", "vip": true}
+{"id": "case_4", "category": "refund_approval", "amount": 20.0, "fraud_score": 0.05, "evidence": "receipt", "vip": false}
+{"id": "case_5", "category": "refund_approval", "amount": 1000.0, "fraud_score": 0.95, "evidence": "none", "vip": true}

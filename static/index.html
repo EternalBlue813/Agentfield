@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>G-Tune | AI Policy Simulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <div class="glow-container">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <div class="logo">
+                    <div class="logo-icon">GT</div>
+                    <span>G-TUNE</span>
+                </div>
+                <!-- Chat Widget (Moved near logo) -->
+                <div class="chat-widget mini">
+                    <button class="chat-trigger" onclick="toggleChat()" title="Talk to G-Tune Assistant">💬</button>
+                    <div class="chat-window hidden" id="chat-window">
+                        <div class="chat-header">
+                            <h4>G-Tune Assistant</h4>
+                            <button class="btn-close" onclick="toggleChat()">&times;</button>
+                        </div>
+                        <div class="chat-messages" id="chat-messages">
+                            <div class="message assistant">Hello! I'm your G-Tune assistant. How can I help with your
+                                guardrail simulation?</div>
+                        </div>
+                        <div class="chat-input-area">
+                            <input type="text" id="chat-input" placeholder="Ask about reasoning..."
+                                onkeydown="if(event.key==='Enter') sendChat()">
+                            <button class="btn btn-primary btn-sm" onclick="sendChat()">Send</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="dashboard">
+                    <span class="icon">📊</span> Dashboard
+                </button>
+                <button class="nav-item" data-tab="policies">
+                    <span class="icon">🛡️</span> Policies
+                </button>
+                <button class="nav-item" data-tab="scenarios">
+                    <span class="icon">🕹️</span> Scenario Studio
+                </button>
+                <button class="nav-item" data-tab="logs">
+                    <span class="icon">📋</span> Simulation Logs
+                </button>
+                <button class="nav-item" data-tab="about">
+                    <span class="icon">❓</span> About G-Tune
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="connection-status">
+                    <span class="status-dot"></span>
+                    Connected to Agent
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="breadcrumb">
+                    <span class="parent">G-Tune</span>
+                    <span class="separator">/</span>
+                    <span class="current" id="current-tab-label">Dashboard</span>
+                </div>
+                <div class="actions">
+                    <select id="decision-point-selector" class="select-input">
+                        <option value="refund_approval">Refund Approval</option>
+                        <option value="incident_escalation">Incident Escalation</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="runSimulation()">
+                        <span class="icon">🚀</span> Run Simulation
+                    </button>
+                </div>
+            </header>
+            <!-- Dashboard Flow -->
+            <section class="content-viewport" id="tab-dashboard">
+                <div class="simulation-config glass"
+                    style="padding: 20px; margin-bottom: 24px; display: flex; gap: 32px; align-items: flex-end;">
+                    <div class="config-group" style="display: flex; flex-direction: column; gap: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Simulation
+                            Type</label>
+                        <select id="sim-suite-type"
+                            style="background: rgba(0,0,0,0.3); color: white; border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: 6px; outline: none;">
+                            <option value="log_replay">Log Replay (Historical)</option>
+                            <option value="synthetic">Synthetic (Chaos Testing)</option>
+                            <option value="hybrid">Hybrid (Mixed)</option>
+                        </select>
+                    </div>
+                    <div class="config-group" style="display: flex; flex-direction: column; gap: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Scenario
+                            Count</label>
+                        <input type="number" id="sim-case-count" value="50" min="1" max="500"
+                            style="background: rgba(0,0,0,0.3); color: white; border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: 6px; outline: none; width: 100px;">
+                    </div>
+                    <div class="config-note"
+                        style="font-size: 0.75rem; color: var(--text-muted); padding-bottom: 10px;">
+                        * Higher counts provide better statistical significance but increase latency.
+                    </div>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card glass">
+                        <div class="metric-label">Policy Violations</div>
+                        <div class="metric-value danger" id="metric-violations">--</div>
+                        <div class="metric-trend">Total hard rule breaches</div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-label">Escalation Rate</div>
+                        <div class="metric-value warning" id="metric-escalations">--</div>
+                        <div class="metric-trend">Total human interventions</div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-label">Avg Latency</div>
+                        <div class="metric-value info" id="metric-latency">--</div>
+                        <div class="metric-trend">Per-decision inference</div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-label">Cost / 1k Runs</div>
+                        <div class="metric-value success" id="metric-cost">--</div>
+                        <div class="metric-trend">Simulated token usage</div>
+                    </div>
+                </div>
+
+                <div class="dashboard-secondary">
+                    <div class="chart-container glass">
+                        <h3>Simulation Summary</h3>
+                        <div class="summary-list" id="simulation-summary-list">
+                            <p class="empty-state">No simulation data available. Run a suite to begin.</p>
+                        </div>
+                    </div>
+                    <div class="insights-panel glass">
+                        <h3>AI Suggestions</h3>
+                        <div class="suggestion-actions">
+                            <button class="btn btn-sm btn-ghost" onclick="getSuggestions('hard')">Suggest
+                                Constraints</button>
+                            <button class="btn btn-sm btn-ghost" onclick="getSuggestions('esc')">Suggest
+                                Escalations</button>
+                        </div>
+                        <div class="suggestion-list" id="suggestion-list">
+                            <p class="empty-state">Click a button above to generate suggestions.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Other tabs hidden initially -->
+            <section class="content-viewport hidden" id="tab-policies">
+                <div class="policy-editor glass">
+                    <div class="editor-header">
+                        <h3>Active Guardrails</h3>
+                    </div>
+                    <div class="rule-sections">
+                        <div class="rule-group">
+                            <h4>Hard Constraints (Stop-Loss)</h4>
+                            <div id="hard-rules-list" class="rules-container"></div>
+                        </div>
+                        <div class="rule-group">
+                            <h4>Escalation Rules</h4>
+                            <div id="esc-rules-list" class="rules-container"></div>
+                        </div>
+                    </div>
+
+                    <div class="policy-raw-editor">
+                        <div class="editor-title-row">
+                            <h4>Interactive Policy Tweak (JSON)</h4>
+                            <div class="editor-actions">
+                                <button class="btn btn-sm btn-ghost" onclick="resetPolicy()">Reset</button>
+                                <button class="btn btn-sm btn-primary" onclick="savePolicy()">Save & Apply</button>
+                            </div>
+                        </div>
+                        <textarea id="policy-json-editor" spellcheck="false"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-viewport hidden" id="tab-scenarios">
+                <div class="scenario-studio glass">
+                    <div class="config-grid">
+                        <div class="config-item">
+                            <label>Scenario Domain</label>
+                            <select id="decision-point-selector">
+                                <option value="refund_approval">Refund Approvals</option>
+                                <option value="incident_escalation">Security Incidents</option>
+                            </select>
+                        </div>
+                        <div class="config-item">
+                            <label>Suite Type</label>
+                            <select id="sim-suite-type">
+                                <option value="synthetic">Synthetic Generation</option>
+                                <option value="log_replay">Log Replay (JSONL)</option>
+                            </select>
+                        </div>
+                        <div class="config-item">
+                            <label>Case Count</label>
+                            <input type="number" id="sim-case-count" value="50" min="1" max="500">
+                        </div>
+                        <div class="config-item">
+                            <label>Fraud Score Range</label>
+                            <div class="range-inputs">
+                                <input type="number" id="sim-fraud-min" value="0.0" step="0.1" min="0" max="1">
+                                <span>to</span>
+                                <input type="number" id="sim-fraud-max" value="1.0" step="0.1" min="0" max="1">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="studio-layout">
+                        <div class="input-panel">
+                            <h3>Scenario Input</h3>
+                            <textarea id="scenario-json" class="code-editor"
+                                placeholder="Enter case JSON..."></textarea>
+                            <button class="btn btn-primary" onclick="replayScenario()">Replay & Analyze</button>
+                        </div>
+                        <div class="output-panel">
+                            <h3>Analysis Result</h3>
+                            <div id="scenario-result" class="result-viewer">
+                                <p class="empty-state">Run a scenario to see before/after analysis.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-viewport hidden" id="tab-logs">
+                <div class="logs-container glass">
+                    <div class="logs-header"
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h3>Simulation History</h3>
+                        <button class="btn btn-sm btn-ghost" onclick="loadLogs()">🔄 Refresh</button>
+                    </div>
+                    <div class="logs-table-wrapper" style="overflow-x: auto;">
+                        <table class="logs-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                            <thead>
+                                <tr style="text-align: left; border-bottom: 1px solid var(--border-glass);">
+                                    <th style="padding: 12px;">Timestamp</th>
+                                    <th style="padding: 12px;">Decision Point</th>
+                                    <th style="padding: 12px;">Type</th>
+                                    <th style="padding: 12px;">Cases</th>
+                                    <th style="padding: 12px;">Violations</th>
+                                    <th style="padding: 12px;">Escalations</th>
+                                    <th style="padding: 12px;">Avg Latency</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-tbody">
+                                <tr>
+                                    <td colspan="7" class="empty-state"
+                                        style="padding: 40px; text-align: center; color: var(--text-muted);">No
+                                        simulation records found.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-viewport hidden" id="tab-about">
+                <div class="about-container glass">
+                    <div class="about-header">
+                        <h2>Welcome to G-Tune</h2>
+                        <p class="subtitle">The Guardrail-Aware Simulation Engine</p>
+                    </div>
+
+                    <div class="about-grid">
+                        <div class="about-card">
+                            <div class="card-icon">🎯</div>
+                            <h3>Purpose</h3>
+                            <p>G-Tune ensures that your AI decision points follow organizational policies and safety
+                                guardrails. It allows you to simulate thousands of scenarios against a "Candidate
+                                Policy" before it ever touches production.</p>
+                        </div>
+
+                        <div class="about-card">
+                            <div class="card-icon">⚡</div>
+                            <h3>How it Works</h3>
+                            <p>We combine <strong>Heuristic Policies</strong> with a <strong>DSL-based Guardrail
+                                    Engine</strong>. A simulation run evaluates historical logs (or synthetic data)
+                                through these guardrails to calculate risk metrics.</p>
+                        </div>
+
+                        <div class="about-card">
+                            <div class="card-icon">📈</div>
+                            <h3>Key Metrics</h3>
+                            <ul>
+                                <li><strong>Violations:</strong> Breaks in hard stop-loss constraints.</li>
+                                <li><strong>Escalations:</strong> Decisions handed off for human review.</li>
+                                <li><strong>Latency:</strong> Time taken for the full policy pipeline.</li>
+                                <li><strong>Cost:</strong> Estimated token consumption.</li>
+                            </ul>
+                        </div>
+
+                        <div class="about-card">
+                            <div class="card-icon">🪄</div>
+                            <h3>AgentField Reasoning</h3>
+                            <p>AgentField uses a <strong>Goal-Seeking</strong> pattern. Instead of linear logic, it
+                                evaluates candidate policies against high-level <strong>Stop-Loss Guardrails</strong>
+                                and <strong>Performance Objectives</strong>. This ensuring that agents remain "safe by
+                                design" even when exploring creative solutions.</p>
+                        </div>
+                    </div>
+
+                    <div class="about-footer">
+                        <p>Built for the Agentfield ecosystem.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Removed old Chat Widget from bottom -->
+    <script src="/static/app.js"></script>
+</body>
+
+</html>
